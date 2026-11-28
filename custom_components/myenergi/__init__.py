@@ -121,7 +121,9 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             # connectivity) is visible in the HA log. Previously this was logged
             # only at DEBUG and re-raised as a bare UpdateFailed(), leaving the
             # coordinator's failure reason invisible at default log levels.
-            raise UpdateFailed(f"myenergi update failed: {exception}") from exception
+            raise UpdateFailed(
+                f"myenergi update failed: {type(exception).__name__}: {exception}"
+            ) from exception
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

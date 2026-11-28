@@ -1,5 +1,7 @@
 """Test myenergi setup process."""
 
+from unittest.mock import patch
+
 from homeassistant.config_entries import ConfigEntryState
 from custom_components.myenergi import (
     MyenergiDataUpdateCoordinator,
@@ -53,3 +55,16 @@ async def test_setup_entry_exception(hass, error_on_get_data):
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_update_failed_names_exception_type(hass):
+    """A message-less library exception still shows its type in the log."""
+    config_entry = create_mock_myenergi_config_entry(hass)
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=KeyError("U12345678")
+    ):
+        assert not await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert "KeyError: 'U12345678'" in config_entry.reason
