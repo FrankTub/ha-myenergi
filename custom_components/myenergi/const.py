@@ -4,10 +4,10 @@
 NAME = "myenergi"
 DOMAIN = "myenergi"
 DOMAIN_DATA = f"{DOMAIN}_data"
-VERSION = "0.0.30"
+VERSION = "0.2.1-fork.1"
 
 ATTRIBUTION = "Data provided by myenergi"
-ISSUE_URL = "https://github.com/CJNE/ha-myenergi/issues"
+ISSUE_URL = "https://github.com/FrankTub/ha-myenergi/issues"
 
 # Icons
 ICON = "mdi:format-quote-close"

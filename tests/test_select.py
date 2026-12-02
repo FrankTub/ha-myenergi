@@ -3,16 +3,16 @@
 from unittest.mock import MagicMock
 
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.const import ATTR_OPTION
-from homeassistant.const import SERVICE_SELECT_OPTION
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_OPTION, SERVICE_SELECT_OPTION
 from homeassistant.core import HomeAssistant
 
 from . import setup_mock_myenergi_config_entry
 
-TEST_ZAPPI_SELECT_CHARGE_MODE = "select.myenergi_test_zappi_1_charge_mode"
-TEST_ZAPPI_SELECT_PHASE_SETTING = "select.myenergi_test_zappi_1_phase_setting"
-TEST_EDDI_SELECT_OP_MODE = "select.myenergi_test_eddi_1_operating_mode"
+TEST_ZAPPI_SELECT_CHARGE_MODE = "select.test_zappi_1_myenergi_test_zappi_1_charge_mode"
+TEST_ZAPPI_SELECT_PHASE_SETTING = (
+    "select.test_zappi_1_myenergi_test_zappi_1_phase_setting"
+)
+TEST_EDDI_SELECT_OP_MODE = "select.test_eddi_1_myenergi_test_eddi_1_operating_mode"
 
 
 async def test_zappi_select(

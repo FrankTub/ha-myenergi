@@ -4,11 +4,19 @@ from homeassistant.core import HomeAssistant
 
 from . import setup_mock_myenergi_config_entry
 
-TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID = "sensor.myenergi_test_site_power_grid"
-TEST_HUB_SENSOR_POWER_EXPORT_ENTITY_ID = "sensor.myenergi_test_site_power_export"
-TEST_HUB_SENSOR_POWER_IMPORT_ENTITY_ID = "sensor.myenergi_test_site_power_import"
-TEST_EDDI_SENSOR_TEMP_1_ENTITY_ID = "sensor.myenergi_test_eddi_1_temp_tank_1"
-TEST_EDDI_SENSOR_TEMP_2_ENTITY_ID = "sensor.myenergi_test_eddi_1_temp_tank_2"
+TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID = "sensor.test_site_myenergi_test_site_power_grid"
+TEST_HUB_SENSOR_POWER_EXPORT_ENTITY_ID = (
+    "sensor.test_site_myenergi_test_site_power_export"
+)
+TEST_HUB_SENSOR_POWER_IMPORT_ENTITY_ID = (
+    "sensor.test_site_myenergi_test_site_power_import"
+)
+TEST_EDDI_SENSOR_TEMP_1_ENTITY_ID = (
+    "sensor.test_eddi_1_myenergi_test_eddi_1_temp_tank_1"
+)
+TEST_EDDI_SENSOR_TEMP_2_ENTITY_ID = (
+    "sensor.test_eddi_1_myenergi_test_eddi_1_temp_tank_2"
+)
 
 
 async def test_sensor(hass: HomeAssistant) -> None:

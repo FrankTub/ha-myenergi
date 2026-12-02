@@ -7,20 +7,20 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.selector import NumberSelector
-from homeassistant.helpers.selector import NumberSelectorConfig
+from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
-from pymyenergi.exceptions import TimeoutException
-from pymyenergi.exceptions import WrongCredentials
+from pymyenergi.exceptions import TimeoutException, WrongCredentials
 
 from . import SCAN_INTERVAL
-from .const import CONF_APP_EMAIL
-from .const import CONF_APP_PASSWORD
-from .const import CONF_PASSWORD
-from .const import CONF_SCAN_INTERVAL
-from .const import CONF_USERNAME
-from .const import DOMAIN
+from .const import (
+    CONF_APP_EMAIL,
+    CONF_APP_PASSWORD,
+    CONF_PASSWORD,
+    CONF_SCAN_INTERVAL,
+    CONF_USERNAME,
+    DOMAIN,
+)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -81,6 +81,9 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=self._errors,
+            description_placeholders={
+                "docs_url": "https://github.com/FrankTub/ha-myenergi"
+            },
         )
 
     async def _test_credentials(self, username, password, app_email, app_password):
@@ -100,7 +103,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         except TimeoutException:
             _LOGGER.error("Timeout when communicating with myenergi servers")
             error = "connection_timeout"
-        except Exception as ex:  # pylint: disable=broad-except
+        except Exception as ex:  # noqa: BLE001
             _LOGGER.error(
                 "".join(traceback.format_exception(ex, value=ex, tb=ex.__traceback__))
             )

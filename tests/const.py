@@ -1,10 +1,10 @@
 """Constants for myenergi tests."""
 
 from custom_components.myenergi.const import (
-    CONF_PASSWORD,
-    CONF_USERNAME,
     CONF_APP_EMAIL,
     CONF_APP_PASSWORD,
+    CONF_PASSWORD,
+    CONF_USERNAME,
 )
 
 MOCK_CONFIG = {

@@ -2,5 +2,5 @@ pre-commit==4.6.1
 black==26.5.1
 flake8==7.3.0
 homeassistant
-pymyenergi
+pymyenergi @ git+https://github.com/FrankTub/pymyenergi@669360087db7421f4b2efdae4fc992a72a0e9c71
 pytest

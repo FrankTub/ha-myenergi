@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from unittest.mock import Mock
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from custom_components.myenergi import DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.myenergi import DOMAIN
 
 from .const import MOCK_CONFIG
 

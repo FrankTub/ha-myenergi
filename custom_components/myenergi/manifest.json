@@ -8,11 +8,11 @@
   ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/cjne/ha-myenergi",
+  "documentation": "https://github.com/FrankTub/ha-myenergi",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/cjne/ha-myenergi/issues",
+  "issue_tracker": "https://github.com/FrankTub/ha-myenergi/issues",
   "requirements": [
-    "pymyenergi==0.2.3"
+    "pymyenergi@git+https://github.com/FrankTub/pymyenergi@669360087db7421f4b2efdae4fc992a72a0e9c71"
   ],
-  "version": "0.2.1"
+  "version": "0.2.1-fork.1"
 }

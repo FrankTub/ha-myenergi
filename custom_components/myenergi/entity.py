@@ -103,9 +103,8 @@ class MyenergiHub(CoordinatorEntity):
         self.config_entry = config_entry
         self.coordinator = coordinator
         self.meta = meta
-        if meta is not None:
-            if self.meta.get("category", None) is not None:
-                self.meta["category"] = EntityCategory(self.meta["category"])
+        if meta is not None and self.meta.get("category", None) is not None:
+            self.meta["category"] = EntityCategory(self.meta["category"])
 
     @property
     def device_info(self):

@@ -3,8 +3,7 @@
 import operator
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
-from pymyenergi import EDDI
-from pymyenergi import ZAPPI
+from pymyenergi import EDDI, ZAPPI
 
 from .const import DOMAIN
 from .entity import MyenergiEntity

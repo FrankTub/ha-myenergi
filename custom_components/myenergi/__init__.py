@@ -11,22 +11,23 @@ from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core_config import Config
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.core_config import Config
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 
-from .const import CONF_APP_EMAIL
-from .const import CONF_APP_PASSWORD
-from .const import CONF_PASSWORD
-from .const import CONF_SCAN_INTERVAL
-from .const import CONF_USERNAME
-from .const import DOMAIN
-from .const import PLATFORMS
-from .const import STARTUP_MESSAGE
+from .const import (
+    CONF_APP_EMAIL,
+    CONF_APP_PASSWORD,
+    CONF_PASSWORD,
+    CONF_SCAN_INTERVAL,
+    CONF_USERNAME,
+    DOMAIN,
+    PLATFORMS,
+    STARTUP_MESSAGE,
+)
 
 SCAN_INTERVAL = timedelta(seconds=60)
 
@@ -121,7 +122,9 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             # connectivity) is visible in the HA log. Previously this was logged
             # only at DEBUG and re-raised as a bare UpdateFailed(), leaving the
             # coordinator's failure reason invisible at default log levels.
-            raise UpdateFailed(f"myenergi update failed: {exception}") from exception
+            raise UpdateFailed(
+                f"myenergi update failed: {type(exception).__name__}: {exception}"
+            ) from exception
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
