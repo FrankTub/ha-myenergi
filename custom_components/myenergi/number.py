@@ -1,10 +1,16 @@
 """Sensor platform for myenergi."""
 
-from homeassistant.components.number import NumberEntity
+from homeassistant.components.number import NumberEntity, RestoreNumber
+from homeassistant.const import PERCENTAGE
 from homeassistant.helpers.entity import EntityCategory
 
-from .const import DOMAIN
-from .entity import MyenergiEntity
+from .const import (
+    DOMAIN,
+    MIN_CHARGE_LEVEL_MAX,
+    MIN_CHARGE_LEVEL_MIN,
+    MIN_CHARGE_LEVEL_STEP,
+)
+from .entity import MinimumChargeEntity, MyenergiEntity
 
 ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
 
@@ -26,7 +32,42 @@ async def async_setup_entry(hass, entry, async_add_devices):
         elif device.kind == "libbi":
             devices.append(DevicePriorityNumber(coordinator, device, entry))
             devices.append(TargetChargePercentSlider(coordinator, device, entry))
+    if coordinator.minimum_charge:
+        devices.append(
+            MinimumChargeLevelNumber(
+                coordinator, coordinator.minimum_charge.zappi, entry
+            )
+        )
     async_add_devices(devices)
+
+
+class MinimumChargeLevelNumber(MinimumChargeEntity, RestoreNumber):
+    """Local number holding the minimum battery level of the car."""
+
+    _attr_native_min_value = MIN_CHARGE_LEVEL_MIN
+    _attr_native_max_value = MIN_CHARGE_LEVEL_MAX
+    _attr_native_step = MIN_CHARGE_LEVEL_STEP
+    _attr_native_unit_of_measurement = PERCENTAGE
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(coordinator, device, config_entry, "minimum_charge_level")
+        self.controller = coordinator.minimum_charge
+
+    @property
+    def native_value(self):
+        return self.controller.minimum
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        last = await self.async_get_last_number_data()
+        if last is not None and last.native_value is not None:
+            self.controller.minimum = int(
+                min(max(last.native_value, MIN_CHARGE_LEVEL_MIN), MIN_CHARGE_LEVEL_MAX)
+            )
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.controller.async_set_minimum(int(value))
+        self.async_write_ha_state()
 
 
 class HeaterPriorityNumber(MyenergiEntity, NumberEntity):

@@ -97,6 +97,17 @@ class MyenergiEntity(CoordinatorEntity):
         self.schedule_update_ha_state()
 
 
+class MinimumChargeEntity(MyenergiEntity):
+    """Base class of the entities that belong to the minimum charge level feature."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, device, config_entry, key):
+        super().__init__(coordinator, device, config_entry)
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{config_entry.entry_id}-{device.serial_number}-{key}"
+
+
 class MyenergiHub(CoordinatorEntity):
     def __init__(self, coordinator, config_entry, meta):
         super().__init__(coordinator)

@@ -4,10 +4,12 @@ import logging
 import operator
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import STATE_ON
+from homeassistant.helpers.restore_state import RestoreEntity
 from pymyenergi import LIBBI
 
 from .const import DOMAIN
-from .entity import MyenergiEntity
+from .entity import MinimumChargeEntity, MyenergiEntity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -35,7 +37,36 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     },
                 )
             )
+    if coordinator.minimum_charge:
+        sensors.append(
+            MinimumChargeSwitch(coordinator, coordinator.minimum_charge.zappi, entry)
+        )
     async_add_devices(sensors)
+
+
+class MinimumChargeSwitch(MinimumChargeEntity, SwitchEntity, RestoreEntity):
+    """Local switch that turns the minimum charge level feature on or off."""
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(coordinator, device, config_entry, "minimum_charge_level")
+        self.controller = coordinator.minimum_charge
+
+    @property
+    def is_on(self):
+        return self.controller.enabled
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is not None:
+            self.controller.enabled = last.state == STATE_ON
+
+    async def async_turn_on(self, **kwargs):
+        await self.controller.async_set_enabled(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs):
+        await self.controller.async_set_enabled(False)
+        self.async_write_ha_state()
 
 
 class MyenergiSwitch(MyenergiEntity, SwitchEntity):

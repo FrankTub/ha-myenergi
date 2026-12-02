@@ -26,7 +26,8 @@
         "data": {
           "scan_interval": "Update interval (seconds)",
           "app_email": "App email (only required for libbi)",
-          "app_password": "App password (only required for libbi)"
+          "app_password": "App password (only required for libbi)",
+          "car_battery_sensor": "Car battery sensor (enables the minimum charge level)"
         }
       }
     }
@@ -39,6 +40,21 @@
           "3": "3",
           "auto": "Automatic"
         }
+      }
+    },
+    "switch": {
+      "minimum_charge_level": {
+        "name": "Minimum charge level"
+      }
+    },
+    "number": {
+      "minimum_charge_level": {
+        "name": "Minimum charge level"
+      }
+    },
+    "binary_sensor": {
+      "minimum_charge_active": {
+        "name": "Minimum charge active"
       }
     }
   }

@@ -7,7 +7,12 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig
+from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+)
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 from pymyenergi.exceptions import TimeoutException, WrongCredentials
@@ -16,6 +21,7 @@ from . import SCAN_INTERVAL
 from .const import (
     CONF_APP_EMAIL,
     CONF_APP_PASSWORD,
+    CONF_CAR_BATTERY_SENSOR,
     CONF_PASSWORD,
     CONF_SCAN_INTERVAL,
     CONF_USERNAME,
@@ -141,6 +147,8 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
 
             # finally update options data (which is now only the SCAN_INTERVAL)
             self.options.update(user_input)
+            if CONF_CAR_BATTERY_SENSOR not in user_input:
+                self.options.pop(CONF_CAR_BATTERY_SENSOR, None)
             return await self._update_options()
 
         scan_interval = self.config_entry.options.get(
@@ -148,6 +156,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
         )
         app_email = self.config_entry.options.get(CONF_APP_EMAIL, "")
         app_password = self.config_entry.options.get(CONF_APP_PASSWORD, "")
+        car_battery_sensor = self.config_entry.options.get(CONF_CAR_BATTERY_SENSOR)
 
         return self.async_show_form(
             step_id="user",
@@ -160,6 +169,10 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                     ),
                     vol.Optional(CONF_APP_EMAIL, default=app_email): str,
                     vol.Optional(CONF_APP_PASSWORD, default=app_password): str,
+                    vol.Optional(
+                        CONF_CAR_BATTERY_SENSOR,
+                        description={"suggested_value": car_battery_sensor},
+                    ): EntitySelector(EntitySelectorConfig(domain="sensor")),
                 }
             ),
         )

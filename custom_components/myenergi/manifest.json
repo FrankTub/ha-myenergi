@@ -14,5 +14,5 @@
   "requirements": [
     "pymyenergi@git+https://github.com/FrankTub/pymyenergi@669360087db7421f4b2efdae4fc992a72a0e9c71"
   ],
-  "version": "0.2.1-fork.1"
+  "version": "0.2.1-fork.2"
 }
