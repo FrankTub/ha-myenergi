@@ -18,7 +18,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.release.target_commitish }}
 
-      - name: Update manifest.json
+      - name: Update manifest.json and const.py
         run: |
           # 1. Get the tag name (e.g., v1.0.2)
           VERSION=${{ github.event.release.tag_name }}
@@ -29,10 +29,12 @@ jobs:
 
           jq ".version = \"$VERSION\"" $MANIFEST_PATH > temp.json && mv temp.json $MANIFEST_PATH
 
-          echo "Updated manifest to $VERSION"
+          sed -i "s/^VERSION = .*/VERSION = \"$VERSION\"/" custom_components/myenergi/const.py
+
+          echo "Updated manifest and const.py to $VERSION"
 
       - name: Commit and Push changes
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "chore: update manifest.json to ${{ github.event.release.tag_name }}"
-          file_pattern: "custom_components/*/manifest.json"
+          commit_message: "chore: update version to ${{ github.event.release.tag_name }}"
+          file_pattern: "custom_components/*/manifest.json custom_components/*/const.py"
