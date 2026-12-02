@@ -8,8 +8,7 @@ registers the listener via async_on_unload and delegates reload to the
 config-entries manager.
 """
 
-from unittest.mock import AsyncMock
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 

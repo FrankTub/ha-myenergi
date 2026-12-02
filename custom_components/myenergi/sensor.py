@@ -2,26 +2,24 @@
 
 import operator
 
-from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.components.sensor import SensorStateClass
-from homeassistant.const import PERCENTAGE
-from homeassistant.const import UnitOfElectricPotential
-from homeassistant.const import UnitOfEnergy
-from homeassistant.const import UnitOfFrequency
-from homeassistant.const import UnitOfPower
-from homeassistant.const import UnitOfTemperature
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfElectricPotential,
+    UnitOfEnergy,
+    UnitOfFrequency,
+    UnitOfPower,
+    UnitOfTemperature,
+)
 from homeassistant.helpers.entity import EntityCategory
-from pymyenergi import CT_BATTERY
-from pymyenergi import CT_LOAD
-from pymyenergi import EDDI
-from pymyenergi import HARVI
-from pymyenergi import LIBBI
-from pymyenergi import ZAPPI
+from pymyenergi import CT_BATTERY, CT_LOAD, EDDI, HARVI, LIBBI, ZAPPI
 
 from .const import DOMAIN
-from .entity import MyenergiEntity
-from .entity import MyenergiHub
+from .entity import MyenergiEntity, MyenergiHub
 
 ENTITY_CATEGORY_DIAGNOSTIC = EntityCategory.DIAGNOSTIC
 

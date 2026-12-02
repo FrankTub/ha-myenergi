@@ -3,9 +3,7 @@
 from unittest.mock import MagicMock
 
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.const import ATTR_OPTION
-from homeassistant.const import SERVICE_SELECT_OPTION
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_OPTION, SERVICE_SELECT_OPTION
 from homeassistant.core import HomeAssistant
 
 from . import setup_mock_myenergi_config_entry

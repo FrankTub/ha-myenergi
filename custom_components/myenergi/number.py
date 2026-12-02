@@ -204,9 +204,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     def native_value(self):
         """Return the current charge target as a percentage of battery capacity."""
         if self.device.battery_size:
-            return int(
-                round(self.device.charge_target / self.device.battery_size * 100)
-            )
+            return round(self.device.charge_target / self.device.battery_size * 100)
         return 0
 
     async def async_set_native_value(self, value: float) -> None:

@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
+
 from custom_components.myenergi import (
     MyenergiDataUpdateCoordinator,
 )

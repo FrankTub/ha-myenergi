@@ -4,8 +4,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from pymyenergi.exceptions import TimeoutException
-from pymyenergi.exceptions import WrongCredentials
+from pymyenergi.exceptions import TimeoutException, WrongCredentials
 
 from . import load_fixture_json
 
@@ -15,7 +14,7 @@ pytest_plugins = "pytest_homeassistant_custom_component"
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
 def auto_enable_custom_integrations(
     hass: Any,
-    enable_custom_integrations: Any,  # noqa: F811
+    enable_custom_integrations: Any,
 ) -> None:
     """Enable custom integrations defined in the test dir."""
 
