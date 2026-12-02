@@ -83,7 +83,7 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
-      
+
       - name: Run Codespell
         uses: codespell-project/actions-codespell@v2
         with:

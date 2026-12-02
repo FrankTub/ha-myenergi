@@ -115,11 +115,11 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 Request an API key from myenergi. You can generate one at your [myenergi account page](https://myaccount.myenergi.com).
 See the [myenergi support article](https://support.myenergi.com/hc/en-gb/articles/5069627351185-How-do-I-get-an-API-key-) for more information.
 
-1. Go to `Settings` > `Devices & Services` > `+ Add Integration` button at bottom right 
+1. Go to `Settings` > `Devices & Services` > `+ Add Integration` button at bottom right
 2. Search for `myenergi` and select it.
 3. Enter the Serial number (`12345678`) and API key.
 
-The serial number and API key can both be found under Products at 
+The serial number and API key can both be found under Products at
 [myenergi account page](https://myaccount.myenergi.com)
 
 ## Commonly used helpers and automations
