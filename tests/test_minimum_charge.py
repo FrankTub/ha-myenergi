@@ -179,7 +179,19 @@ async def test_switch_and_number_are_restored(hass: HomeAssistant) -> None:
 
 async def test_restored_number_is_kept_in_range(hass: HomeAssistant) -> None:
     mock_restore_cache_with_extra_data(
-        hass, [(State(NUMBER, "10"), {"native_value": 10.0})]
+        hass,
+        [
+            (
+                State(NUMBER, "10"),
+                {
+                    "native_value": 10.0,
+                    "native_min_value": 20,
+                    "native_max_value": 100,
+                    "native_step": 5,
+                    "native_unit_of_measurement": "%",
+                },
+            )
+        ],
     )
 
     await setup_integration(hass, BATTERY_OPTIONS)
@@ -615,11 +627,12 @@ async def test_failing_handover_is_retried(
     await setup_active(hass)
     mock_zappi_set_charge_mode.side_effect = TimeoutError("myenergi unreachable")
 
-    await set_battery(hass, "60")
+    with pytest.raises(TimeoutError):
+        await turn_switch(hass, SERVICE_TURN_OFF)
     assert hass.states.get(ACTIVE).state == STATE_ON
 
     mock_zappi_set_charge_mode.side_effect = None
-    await set_battery(hass, "61")
+    await refresh(hass)
 
     assert mock_zappi_set_charge_mode.call_args_list[-1].args == (CHARGE_MODE_ECO_PLUS,)
     assert hass.states.get(ACTIVE).state == STATE_OFF
