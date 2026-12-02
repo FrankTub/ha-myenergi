@@ -4,7 +4,7 @@
 NAME = "myenergi"
 DOMAIN = "myenergi"
 DOMAIN_DATA = f"{DOMAIN}_data"
-VERSION = "0.2.1-fork.1"
+VERSION = "0.2.1-fork.2"
 
 ATTRIBUTION = "Data provided by myenergi"
 ISSUE_URL = "https://github.com/FrankTub/ha-myenergi/issues"

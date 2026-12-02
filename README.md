@@ -94,11 +94,13 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 
 **This component will set up the following platforms.**
 
-| Platform | Description                                         |
-| -------- | --------------------------------------------------- |
-| `sensor` | Provides various readings for your myenergi devices |
-| `select` | Configure devices                                   |
-| `number` | Configure devices                                   |
+| Platform        | Description                                         |
+| --------------- | --------------------------------------------------- |
+| `sensor`        | Provides various readings for your myenergi devices |
+| `select`        | Configure devices                                   |
+| `number`        | Configure devices                                   |
+| `switch`        | Turn the minimum charge level on or off             |
+| `binary_sensor` | Shows when a minimum charge is active               |
 
 ![example][logo]
 
@@ -121,6 +123,42 @@ See the [myenergi support article](https://support.myenergi.com/hc/en-gb/article
 
 The serial number and API key can both be found under Products at
 [myenergi account page](https://myaccount.myenergi.com)
+
+## Minimum charge level
+
+This fork can fast charge your car to a minimum battery level after you plug in, then leave the rest to solar. The Zappi doesn't know the car's battery level, so you give the integration a sensor that does.
+
+### Set it up
+
+1. Go to `Settings` > `Devices & Services` > `myenergi` > `Configure`.
+2. Pick your car's battery sensor in **Car battery sensor** and submit.
+3. On the Zappi device, turn on the **Minimum charge level** switch.
+4. Set the **Minimum charge level** number (20 to 100 %, default 60 %).
+
+Without a battery sensor the three entities below don't exist. Clear the option to remove them again. The feature works with a single Zappi; with several it does nothing and logs a warning.
+
+| Entity                | Type          | What it does                                                           |
+| --------------------- | ------------- | ---------------------------------------------------------------------- |
+| Minimum charge level  | switch        | Turns the feature on or off. Off by default, restored after a restart. |
+| Minimum charge level  | number        | The minimum battery level in %. Restored after a restart.              |
+| Minimum charge active | binary sensor | On only while the integration fast charges toward the minimum.         |
+
+### How it behaves
+
+- **Start:** with the switch on, the car connected (any plug status except EV Disconnected) and the battery below the minimum, the integration sets the Zappi to Fast and the phase setting to Automatic. This happens when you plug in, when you turn the switch on, and when the battery drops below the minimum.
+- **Handover:** when the battery reaches the minimum, you turn the switch off, or the battery sensor becomes unavailable, the integration sets the Zappi to Eco+. It leaves the phase setting alone.
+- **Override:** if you or an automation change the charge mode during the fast charge, the integration stops and doesn't start again until the next plug-in. A Zappi status of Completed followed by your automation setting Stopped counts as an override too.
+- **Missing sensor:** if the battery sensor is unavailable or unknown, no fast charge starts.
+
+The integration only changes the charge mode (Fast and Eco+). Switching between Stopped and Eco+ on surplus, and choosing 1 or 3 phases, stay in your automations.
+
+### Use it in automations
+
+Use the **Minimum charge active** binary sensor to keep your automations out of the way:
+
+- Keep the car's own charge limit off while it is on, so the car doesn't stop below the minimum.
+- Skip surplus-based phase switching while it is on, so the phase stays Automatic.
+- Trigger on it turning off to re-evaluate your Stopped/Eco+ and phase logic right after the handover.
 
 ## Commonly used helpers and automations
 
