@@ -2,8 +2,9 @@
 
 import logging
 from contextlib import contextmanager
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
+import pytest
 from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.number import SERVICE_SET_VALUE
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
@@ -13,6 +14,8 @@ from homeassistant.const import (
     SERVICE_TURN_ON,
     STATE_OFF,
     STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
@@ -47,10 +50,12 @@ async def setup_integration(hass: HomeAssistant, options=None, data=SINGLE_ZAPPI
 
 @contextmanager
 def patched_api(client_data="client_single_zappi"):
+    if isinstance(client_data, str):
+        client_data = load_fixture_json(client_data)
     with (
         patch(
             "pymyenergi.client.MyenergiClient.fetch_data",
-            return_value=load_fixture_json(client_data),
+            return_value=client_data,
         ),
         patch(
             "pymyenergi.zappi.Zappi.fetch_history_data",
@@ -194,3 +199,193 @@ async def test_multiple_zappis_get_no_entities_and_a_warning(
     for entity_id in ENTITIES:
         assert hass.states.get(entity_id) is None
     assert "minimum charge level" in caplog.text.lower()
+
+
+BATTERY = "sensor.car_battery"
+DISCONNECTED = "A"
+CONNECTED = "B2"
+FAST = 1
+
+
+def zappi_data(pst=CONNECTED, zmo=FAST):
+    data = load_fixture_json("client_single_zappi")
+    for group in data["devices"]:
+        for zappi in group.get("zappi", []):
+            zappi.update(pst=pst, zmo=zmo)
+    return data
+
+
+async def setup_minimum_charge(
+    hass: HomeAssistant, battery, pst=CONNECTED, switch_on=True
+) -> None:
+    hass.states.async_set(BATTERY, battery)
+    entry = create_mock_myenergi_config_entry(hass, options=BATTERY_OPTIONS)
+    with patched_api(zappi_data(pst)):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    if switch_on:
+        await turn_switch(hass, SERVICE_TURN_ON)
+
+
+async def turn_switch(hass: HomeAssistant, service) -> None:
+    await hass.services.async_call(
+        SWITCH_DOMAIN, service, {ATTR_ENTITY_ID: SWITCH}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+
+async def refresh(hass: HomeAssistant, pst=CONNECTED, zmo=FAST) -> None:
+    coordinator = hass.data[DOMAIN][TEST_CONFIG_ENTRY_ID]
+    with patched_api(zappi_data(pst, zmo)):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+
+async def set_battery(hass: HomeAssistant, value) -> None:
+    hass.states.async_set(BATTERY, value)
+    await hass.async_block_till_done()
+
+
+def assert_started(charge_mode: MagicMock, phase_setting: MagicMock, hass) -> None:
+    charge_mode.assert_called_once_with("Fast")
+    phase_setting.assert_called_once_with("auto")
+    assert hass.states.get(ACTIVE).state == STATE_ON
+
+
+def assert_not_started(charge_mode: MagicMock, phase_setting: MagicMock, hass) -> None:
+    charge_mode.assert_not_called()
+    phase_setting.assert_not_called()
+    assert hass.states.get(ACTIVE).state == STATE_OFF
+
+
+async def test_start_on_plug_in_below_minimum(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "40", pst=DISCONNECTED)
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+    await refresh(hass, pst=CONNECTED)
+
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_start_when_switch_turned_on_while_connected_below_minimum(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "40", switch_on=False)
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+    await turn_switch(hass, SERVICE_TURN_ON)
+
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_start_when_battery_drops_below_minimum_without_a_poll(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "70")
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+    await set_battery(hass, "55")
+
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+@pytest.mark.parametrize("battery", [STATE_UNAVAILABLE, STATE_UNKNOWN, "low"])
+async def test_no_start_without_a_numeric_battery_level(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+    battery,
+) -> None:
+    await setup_minimum_charge(hass, battery, pst=DISCONNECTED)
+    await refresh(hass, pst=CONNECTED)
+
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_no_start_without_a_battery_state(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "40", pst=DISCONNECTED)
+    hass.states.async_remove(BATTERY)
+    await refresh(hass, pst=CONNECTED)
+
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+@pytest.mark.parametrize("battery", ["60", "80"])
+async def test_no_start_at_or_above_minimum(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+    battery,
+) -> None:
+    await setup_minimum_charge(hass, battery, pst=DISCONNECTED)
+    await refresh(hass, pst=CONNECTED)
+
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_no_start_with_switch_off(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "40", pst=DISCONNECTED, switch_on=False)
+    await refresh(hass, pst=CONNECTED)
+    await set_battery(hass, "35")
+
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_no_start_while_disconnected(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "40", pst=DISCONNECTED)
+    await set_battery(hass, "35")
+
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_no_repeated_commands_while_active(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "40")
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+    await set_battery(hass, "45")
+    await refresh(hass)
+    await turn_switch(hass, SERVICE_TURN_ON)
+
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_start_uses_the_minimum_charge_level_number(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "70", pst=DISCONNECTED)
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: NUMBER, "value": 80},
+        blocking=True,
+    )
+
+    await refresh(hass, pst=CONNECTED)
+
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)

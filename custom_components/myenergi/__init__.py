@@ -11,9 +11,10 @@ from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.core_config import Config
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from pymyenergi import ZAPPI
@@ -33,6 +34,7 @@ from .const import (
     STARTUP_MESSAGE,
 )
 from .entity import minimum_charge_zappi
+from .minimum_charge import MinimumChargeController
 
 SCAN_INTERVAL = timedelta(seconds=60)
 
@@ -79,7 +81,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             " several: no minimum charge level entities are created"
         )
 
-    if minimum_charge_zappi(coordinator, entry) is None:
+    zappi = minimum_charge_zappi(coordinator, entry)
+    if zappi is not None:
+        controller = MinimumChargeController(
+            hass, zappi, entry.options[CONF_CAR_BATTERY_SENSOR]
+        )
+        coordinator.minimum_charge = controller
+
+        @callback
+        def evaluate(*_):
+            entry.async_create_task(hass, controller.async_evaluate())
+
+        entry.async_on_unload(coordinator.async_add_listener(evaluate))
+        entry.async_on_unload(
+            async_track_state_change_event(hass, controller.battery_sensor, evaluate)
+        )
+    else:
         registry = er.async_get(hass)
         for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
             if entity.unique_id.endswith(MIN_CHARGE_KEYS):
@@ -107,6 +124,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         """Initialize."""
         self.client = client
         self.platforms = []
+        self.minimum_charge = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(

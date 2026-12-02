@@ -48,19 +48,24 @@ class MinimumChargeSwitch(MinimumChargeEntity, SwitchEntity, RestoreEntity):
 
     def __init__(self, coordinator, device, config_entry):
         super().__init__(coordinator, device, config_entry, "minimum_charge_level")
-        self._attr_is_on = False
+        self.controller = coordinator.minimum_charge
+
+    @property
+    def is_on(self):
+        return self.controller.enabled
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
         if (last := await self.async_get_last_state()) is not None:
-            self._attr_is_on = last.state == STATE_ON
+            self.controller.enabled = last.state == STATE_ON
 
     async def async_turn_on(self, **kwargs):
-        self._attr_is_on = True
+        self.controller.enabled = True
         self.async_write_ha_state()
+        await self.controller.async_evaluate()
 
     async def async_turn_off(self, **kwargs):
-        self._attr_is_on = False
+        self.controller.enabled = False
         self.async_write_ha_state()
 
 

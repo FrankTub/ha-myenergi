@@ -119,10 +119,17 @@ async def async_setup_entry(hass, entry, async_add_devices):
 class MinimumChargeActiveBinarySensor(MinimumChargeEntity, BinarySensorEntity):
     """On while the integration fast charges the car towards the minimum level."""
 
-    _attr_is_on = False
-
     def __init__(self, coordinator, device, config_entry):
         super().__init__(coordinator, device, config_entry, "minimum_charge_active")
+        self.controller = coordinator.minimum_charge
+
+    @property
+    def is_on(self):
+        return self.controller.active
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        self.async_on_remove(self.controller.add_listener(self.async_write_ha_state))
 
 
 class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
