@@ -1,10 +1,17 @@
 """Sensor platform for myenergi."""
 
-from homeassistant.components.number import NumberEntity
+from homeassistant.components.number import NumberEntity, RestoreNumber
+from homeassistant.const import PERCENTAGE
 from homeassistant.helpers.entity import EntityCategory
 
-from .const import DOMAIN
-from .entity import MyenergiEntity
+from .const import (
+    DOMAIN,
+    MIN_CHARGE_LEVEL_DEFAULT,
+    MIN_CHARGE_LEVEL_MAX,
+    MIN_CHARGE_LEVEL_MIN,
+    MIN_CHARGE_LEVEL_STEP,
+)
+from .entity import MinimumChargeEntity, MyenergiEntity, minimum_charge_zappi
 
 ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
 
@@ -26,7 +33,33 @@ async def async_setup_entry(hass, entry, async_add_devices):
         elif device.kind == "libbi":
             devices.append(DevicePriorityNumber(coordinator, device, entry))
             devices.append(TargetChargePercentSlider(coordinator, device, entry))
+    zappi = minimum_charge_zappi(coordinator, entry)
+    if zappi:
+        devices.append(MinimumChargeLevelNumber(coordinator, zappi, entry))
     async_add_devices(devices)
+
+
+class MinimumChargeLevelNumber(MinimumChargeEntity, RestoreNumber):
+    """Local number holding the minimum battery level of the car."""
+
+    _attr_native_min_value = MIN_CHARGE_LEVEL_MIN
+    _attr_native_max_value = MIN_CHARGE_LEVEL_MAX
+    _attr_native_step = MIN_CHARGE_LEVEL_STEP
+    _attr_native_unit_of_measurement = PERCENTAGE
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(coordinator, device, config_entry, "minimum_charge_level")
+        self._attr_native_value = MIN_CHARGE_LEVEL_DEFAULT
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        last = await self.async_get_last_number_data()
+        if last is not None and last.native_value is not None:
+            self._attr_native_value = int(last.native_value)
+
+    async def async_set_native_value(self, value: float) -> None:
+        self._attr_native_value = int(value)
+        self.async_write_ha_state()
 
 
 class HeaterPriorityNumber(MyenergiEntity, NumberEntity):

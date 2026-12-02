@@ -13,21 +13,26 @@ import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import Config
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from pymyenergi import ZAPPI
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 
 from .const import (
     CONF_APP_EMAIL,
     CONF_APP_PASSWORD,
+    CONF_CAR_BATTERY_SENSOR,
     CONF_PASSWORD,
     CONF_SCAN_INTERVAL,
     CONF_USERNAME,
     DOMAIN,
+    MIN_CHARGE_KEYS,
     PLATFORMS,
     STARTUP_MESSAGE,
 )
+from .entity import minimum_charge_zappi
 
 SCAN_INTERVAL = timedelta(seconds=60)
 
@@ -64,6 +69,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     await coordinator.async_config_entry_first_refresh()
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
+
+    if (
+        entry.options.get(CONF_CAR_BATTERY_SENSOR)
+        and len(client.get_devices_sync(ZAPPI)) > 1
+    ):
+        _LOGGER.warning(
+            "The minimum charge level needs a single Zappi, but this hub has"
+            " several: no minimum charge level entities are created"
+        )
+
+    if minimum_charge_zappi(coordinator, entry) is None:
+        registry = er.async_get(hass)
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if entity.unique_id.endswith(MIN_CHARGE_KEYS):
+                registry.async_remove(entity.entity_id)
 
     for platform in PLATFORMS:
         if entry.options.get(platform, True):

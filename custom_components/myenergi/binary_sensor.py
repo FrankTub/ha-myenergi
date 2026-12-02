@@ -6,7 +6,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from pymyenergi import EDDI, ZAPPI
 
 from .const import DOMAIN
-from .entity import MyenergiEntity
+from .entity import MinimumChargeEntity, MyenergiEntity, minimum_charge_zappi
 
 
 async def async_setup_entry(hass, entry, async_add_devices):
@@ -110,7 +110,19 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     },
                 )
             )
+    zappi = minimum_charge_zappi(coordinator, entry)
+    if zappi:
+        sensors.append(MinimumChargeActiveBinarySensor(coordinator, zappi, entry))
     async_add_devices(sensors)
+
+
+class MinimumChargeActiveBinarySensor(MinimumChargeEntity, BinarySensorEntity):
+    """On while the integration fast charges the car towards the minimum level."""
+
+    _attr_is_on = False
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(coordinator, device, config_entry, "minimum_charge_active")
 
 
 class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
