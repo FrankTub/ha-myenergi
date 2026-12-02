@@ -67,6 +67,7 @@ class MinimumChargeSwitch(MinimumChargeEntity, SwitchEntity, RestoreEntity):
     async def async_turn_off(self, **kwargs):
         self.controller.enabled = False
         self.async_write_ha_state()
+        await self.controller.async_evaluate()
 
 
 class MyenergiSwitch(MyenergiEntity, SwitchEntity):

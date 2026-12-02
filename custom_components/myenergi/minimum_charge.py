@@ -17,6 +17,9 @@ class MinimumChargeController:
         self.enabled = False
         self.minimum = MIN_CHARGE_LEVEL_DEFAULT
         self.active = False
+        self.overridden = False
+        self._fast_seen = False
+        self._last_plug_status = None
         self._listeners = []
 
     def add_listener(self, listener):
@@ -31,16 +34,42 @@ class MinimumChargeController:
         except (AttributeError, ValueError):
             return None
 
-    async def async_evaluate(self) -> None:
-        if self.active or not self.enabled:
-            return
-        if self.zappi.plug_status == EV_DISCONNECTED:
-            return
-        battery = self._battery_level()
-        if battery is None or battery >= self.minimum:
-            return
-        self.active = True
-        await self.zappi.set_charge_mode("Fast")
-        await self.zappi.set_phase_setting("auto")
+    def _set_active(self, active: bool) -> None:
+        self.active = active
+        self._fast_seen = False
         for listener in self._listeners:
             listener()
+
+    async def async_evaluate(self) -> None:
+        plug_status = self.zappi.plug_status
+        connected = plug_status != EV_DISCONNECTED
+        if self._last_plug_status == EV_DISCONNECTED and connected:
+            self.overridden = False
+        self._last_plug_status = plug_status
+
+        battery = self._battery_level()
+        if self.active:
+            if not connected:
+                self._set_active(False)
+            elif self.zappi.charge_mode == "Fast":
+                self._fast_seen = True
+            elif self._fast_seen:
+                self._set_active(False)
+                self.overridden = True
+            if self.active and (
+                battery is None or battery >= self.minimum or not self.enabled
+            ):
+                self._set_active(False)
+                await self.zappi.set_charge_mode("Eco+")
+            return
+
+        if (
+            self.enabled
+            and connected
+            and not self.overridden
+            and battery is not None
+            and battery < self.minimum
+        ):
+            self._set_active(True)
+            await self.zappi.set_charge_mode("Fast")
+            await self.zappi.set_phase_setting("auto")
