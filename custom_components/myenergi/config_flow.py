@@ -81,6 +81,9 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=self._errors,
+            description_placeholders={
+                "docs_url": "https://github.com/FrankTub/ha-myenergi"
+            },
         )
 
     async def _test_credentials(self, username, password, app_email, app_password):

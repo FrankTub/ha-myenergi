@@ -11,9 +11,15 @@ from homeassistant.core import HomeAssistant
 
 from . import setup_mock_myenergi_config_entry
 
-TEST_ZAPPI_NUMBER_GREEN_LEVEL = "number.myenergi_test_zappi_1_minimum_green_level"
-TEST_EDDI_NUMBER_HEATER_PRIORITY = "number.myenergi_test_eddi_1_heater_priority"
-TEST_EDDI_NUMBER_DEVICE_PRIORITY = "number.myenergi_test_eddi_1_device_priority"
+TEST_ZAPPI_NUMBER_GREEN_LEVEL = (
+    "number.test_zappi_1_myenergi_test_zappi_1_minimum_green_level"
+)
+TEST_EDDI_NUMBER_HEATER_PRIORITY = (
+    "number.test_eddi_1_myenergi_test_eddi_1_heater_priority"
+)
+TEST_EDDI_NUMBER_DEVICE_PRIORITY = (
+    "number.test_eddi_1_myenergi_test_eddi_1_device_priority"
+)
 
 
 async def test_number(hass: HomeAssistant, mock_zappi_set_green: MagicMock) -> None:
