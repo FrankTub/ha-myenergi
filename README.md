@@ -7,8 +7,6 @@
 [![pre-commit][pre-commit-shield]][pre-commit]
 [![Black][black-shield]][black]
 
-[![hacs][hacsbadge]][hacs]
-
 [![Community Forum][forum-shield]](https://community.home-assistant.io/t/myenergi-zappi-eddi-harvi/908261)
 
 Myenergi custom component for [Home Assistant](https://home-assistant.io).
@@ -104,13 +102,26 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 
 ![example][logo]
 
-## HACS Installation
+## Installation
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=CJNE&repository=ha-myenergi&category=integration)
+This fork isn't listed in the Marketplace, so add it as a custom repository:
 
-1. Search for myenergi in [HACS](https://hacs.xyz/).
-2. Install.
+1. In the Marketplace, add `https://github.com/FrankTub/ha-myenergi` as a custom repository of type Integration.
+2. Install myenergi from it.
 3. Restart Home Assistant.
+
+### Switching from the community version
+
+The Marketplace won't install this fork while the community version (CJNE/ha-myenergi) owns the `myenergi` folder, and it won't uninstall that version while myenergi is still set up. So you set myenergi up again:
+
+1. Make a full backup under `Settings` > `System` > `Backups`.
+2. Write down any entity or device you renamed, gave another entity ID, put in an area, or disabled. Those changes are lost.
+3. Uninstall myenergi in the Marketplace and let it delete the setup.
+4. Install this fork as described above and restart.
+5. Add myenergi again with the same serial number and API key (see Configuration).
+6. Redo the changes from step 2.
+
+The entities come back with the same entity IDs, so history, automations and dashboards keep working.
 
 ## Configuration
 
@@ -208,9 +219,9 @@ Perform all of the following steps before submitting an issue:
 
 go to:
 
-- `HACS` > `Myenergi`.
+- `Marketplace` > `myenergi`.
 - from the 3-dot menu, select `Redownload`.
-- slecht `Need a different version`.
+- select `Need a different version`.
 - Choose the latest (beta) version.
 
 ### Updating API key
@@ -244,8 +255,6 @@ Code template was mainly taken from [@Ludeeus](https://github.com/ludeeus)'s [in
 [buymecoffeebadge]: https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=for-the-badge
 [commits-shield]: https://img.shields.io/github/commit-activity/y/cjne/ha-myenergi.svg?style=for-the-badge
 [commits]: https://github.com/cjne/ha-myenergi/commits/main
-[hacs]: https://hacs.xyz
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge
 [discord]: https://discord.gg/Qa5fW2R
 [discord-shield]: https://img.shields.io/discord/330944238910963714.svg?style=for-the-badge
 [logo]: logo@2x.png
