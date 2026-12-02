@@ -8,11 +8,10 @@ from homeassistant.core import HomeAssistant
 from .const import (
     CHARGE_MODE_ECO_PLUS,
     CHARGE_MODE_FAST,
+    EV_DISCONNECTED,
     MIN_CHARGE_LEVEL_DEFAULT,
     PHASE_SETTING_AUTO,
 )
-
-EV_DISCONNECTED = "EV Disconnected"
 
 
 class MinimumChargeController:
@@ -26,7 +25,7 @@ class MinimumChargeController:
         self.minimum = MIN_CHARGE_LEVEL_DEFAULT
         self.active = False
         self.overridden_by_user = False
-        self._polls_since_start = 0
+        self._next_poll_may_predate_fast = False
         self._last_plug_status = None
         self._listeners = []
         self._lock = asyncio.Lock()
@@ -61,8 +60,8 @@ class MinimumChargeController:
         for listener in self._listeners:
             listener()
 
-    async def async_evaluate(self, polled: bool = False) -> None:
-        """Start or end the fast charge; polled is True right after fresh Zappi data."""
+    async def async_evaluate(self, fresh_poll: bool = False) -> None:
+        """Start or end the fast charge; fresh_poll is True right after new Zappi data."""
         async with self._lock:
             plug_status = self.zappi.plug_status
             connected = plug_status != EV_DISCONNECTED
@@ -71,27 +70,24 @@ class MinimumChargeController:
             self._last_plug_status = plug_status
 
             if self.active:
-                await self._evaluate_active(connected, polled)
+                await self._evaluate_active(connected, fresh_poll)
             elif connected and not self.overridden_by_user and self._needs_charge():
                 await self.zappi.set_charge_mode(CHARGE_MODE_FAST)
-                await self.zappi.set_phase_setting(PHASE_SETTING_AUTO)
-                self._polls_since_start = 0
+                self._next_poll_may_predate_fast = True
                 self._set_active(True)
+                await self.zappi.set_phase_setting(PHASE_SETTING_AUTO)
 
-    async def _evaluate_active(self, connected: bool, polled: bool) -> None:
+    async def _evaluate_active(self, connected: bool, fresh_poll: bool) -> None:
         if not connected:
             self._set_active(False)
             return
-        if polled:
-            self._polls_since_start += 1
-            # The first poll after the command may still report the earlier mode.
-            if (
-                self._polls_since_start > 1
-                and self.zappi.charge_mode != CHARGE_MODE_FAST
-            ):
+        if fresh_poll:
+            if self._next_poll_may_predate_fast:
+                self._next_poll_may_predate_fast = False
+            elif self.zappi.charge_mode != CHARGE_MODE_FAST:
                 self.overridden_by_user = True
                 self._set_active(False)
                 return
         if not self._needs_charge():
-            self._set_active(False)
             await self.zappi.set_charge_mode(CHARGE_MODE_ECO_PLUS)
+            self._set_active(False)

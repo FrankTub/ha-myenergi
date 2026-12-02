@@ -38,6 +38,7 @@ MIN_CHARGE_KEYS = ("minimum_charge_level", "minimum_charge_active")
 CHARGE_MODE_FAST = "Fast"
 CHARGE_MODE_ECO_PLUS = "Eco+"
 PHASE_SETTING_AUTO = "auto"
+EV_DISCONNECTED = "EV Disconnected"
 
 # Defaults
 DEFAULT_NAME = DOMAIN

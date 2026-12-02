@@ -73,20 +73,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     battery_sensor = entry.options.get(CONF_CAR_BATTERY_SENSOR)
     zappis = client.get_devices_sync(ZAPPI)
+    single_zappi = len(zappis) == 1
     if battery_sensor and len(zappis) > 1:
         _LOGGER.warning(
             "The minimum charge level needs a single Zappi, but this hub has"
             " several: no minimum charge level entities are created"
         )
 
-    if battery_sensor and len(zappis) == 1:
+    if battery_sensor and single_zappi:
         controller = MinimumChargeController(hass, zappis[0], battery_sensor)
         coordinator.minimum_charge = controller
 
         @callback
         def evaluate_after_poll():
             entry.async_create_task(
-                hass, controller.async_evaluate(coordinator.last_update_success)
+                hass,
+                controller.async_evaluate(fresh_poll=coordinator.last_update_success),
             )
 
         @callback
@@ -100,7 +102,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     else:
         registry = er.async_get(hass)
         for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-            if entity.unique_id.endswith(MIN_CHARGE_KEYS):
+            if entity.unique_id.rsplit("-", 1)[-1] in MIN_CHARGE_KEYS:
                 registry.async_remove(entity.entity_id)
 
     for platform in PLATFORMS:

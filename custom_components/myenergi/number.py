@@ -61,7 +61,9 @@ class MinimumChargeLevelNumber(MinimumChargeEntity, RestoreNumber):
         await super().async_added_to_hass()
         last = await self.async_get_last_number_data()
         if last is not None and last.native_value is not None:
-            self.controller.minimum = int(last.native_value)
+            self.controller.minimum = int(
+                min(max(last.native_value, MIN_CHARGE_LEVEL_MIN), MIN_CHARGE_LEVEL_MAX)
+            )
 
     async def async_set_native_value(self, value: float) -> None:
         await self.controller.async_set_minimum(int(value))
