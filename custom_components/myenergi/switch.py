@@ -9,7 +9,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from pymyenergi import LIBBI
 
 from .const import DOMAIN
-from .entity import MinimumChargeEntity, MyenergiEntity, minimum_charge_zappi
+from .entity import MinimumChargeEntity, MyenergiEntity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -37,9 +37,10 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     },
                 )
             )
-    zappi = minimum_charge_zappi(coordinator, entry)
-    if zappi:
-        sensors.append(MinimumChargeSwitch(coordinator, zappi, entry))
+    if coordinator.minimum_charge:
+        sensors.append(
+            MinimumChargeSwitch(coordinator, coordinator.minimum_charge.zappi, entry)
+        )
     async_add_devices(sensors)
 
 
@@ -60,14 +61,12 @@ class MinimumChargeSwitch(MinimumChargeEntity, SwitchEntity, RestoreEntity):
             self.controller.enabled = last.state == STATE_ON
 
     async def async_turn_on(self, **kwargs):
-        self.controller.enabled = True
+        await self.controller.async_set_enabled(True)
         self.async_write_ha_state()
-        await self.controller.async_evaluate()
 
     async def async_turn_off(self, **kwargs):
-        self.controller.enabled = False
+        await self.controller.async_set_enabled(False)
         self.async_write_ha_state()
-        await self.controller.async_evaluate()
 
 
 class MyenergiSwitch(MyenergiEntity, SwitchEntity):

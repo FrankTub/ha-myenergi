@@ -10,7 +10,7 @@ from .const import (
     MIN_CHARGE_LEVEL_MIN,
     MIN_CHARGE_LEVEL_STEP,
 )
-from .entity import MinimumChargeEntity, MyenergiEntity, minimum_charge_zappi
+from .entity import MinimumChargeEntity, MyenergiEntity
 
 ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
 
@@ -32,9 +32,12 @@ async def async_setup_entry(hass, entry, async_add_devices):
         elif device.kind == "libbi":
             devices.append(DevicePriorityNumber(coordinator, device, entry))
             devices.append(TargetChargePercentSlider(coordinator, device, entry))
-    zappi = minimum_charge_zappi(coordinator, entry)
-    if zappi:
-        devices.append(MinimumChargeLevelNumber(coordinator, zappi, entry))
+    if coordinator.minimum_charge:
+        devices.append(
+            MinimumChargeLevelNumber(
+                coordinator, coordinator.minimum_charge.zappi, entry
+            )
+        )
     async_add_devices(devices)
 
 
@@ -61,7 +64,7 @@ class MinimumChargeLevelNumber(MinimumChargeEntity, RestoreNumber):
             self.controller.minimum = int(last.native_value)
 
     async def async_set_native_value(self, value: float) -> None:
-        self.controller.minimum = int(value)
+        await self.controller.async_set_minimum(int(value))
         self.async_write_ha_state()
 
 

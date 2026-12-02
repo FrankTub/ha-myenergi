@@ -207,11 +207,15 @@ CONNECTED = "B2"
 FAST = 1
 
 
-def zappi_data(pst=CONNECTED, zmo=FAST):
+PAUSED = 1
+COMPLETED = 5
+
+
+def zappi_data(pst=CONNECTED, zmo=FAST, sta=PAUSED):
     data = load_fixture_json("client_single_zappi")
     for group in data["devices"]:
         for zappi in group.get("zappi", []):
-            zappi.update(pst=pst, zmo=zmo)
+            zappi.update(pst=pst, zmo=zmo, sta=sta)
     return data
 
 
@@ -234,9 +238,9 @@ async def turn_switch(hass: HomeAssistant, service) -> None:
     await hass.async_block_till_done()
 
 
-async def refresh(hass: HomeAssistant, pst=CONNECTED, zmo=FAST) -> None:
+async def refresh(hass: HomeAssistant, pst=CONNECTED, zmo=FAST, sta=PAUSED) -> None:
     coordinator = hass.data[DOMAIN][TEST_CONFIG_ENTRY_ID]
-    with patched_api(zappi_data(pst, zmo)):
+    with patched_api(zappi_data(pst, zmo, sta)):
         await coordinator.async_refresh()
         await hass.async_block_till_done()
 
@@ -297,7 +301,9 @@ async def test_start_when_battery_drops_below_minimum_without_a_poll(
     assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
 
 
-@pytest.mark.parametrize("battery", [STATE_UNAVAILABLE, STATE_UNKNOWN, "low"])
+@pytest.mark.parametrize(
+    "battery", [STATE_UNAVAILABLE, STATE_UNKNOWN, "low", "nan", "inf", "-inf"]
+)
 async def test_no_start_without_a_numeric_battery_level(
     hass: HomeAssistant,
     mock_zappi_set_charge_mode: MagicMock,
@@ -440,7 +446,7 @@ async def test_handover_to_eco_plus_when_switch_turned_off(
     assert_handed_over(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
 
 
-@pytest.mark.parametrize("battery", [STATE_UNAVAILABLE, STATE_UNKNOWN])
+@pytest.mark.parametrize("battery", [STATE_UNAVAILABLE, STATE_UNKNOWN, "nan"])
 async def test_handover_to_eco_plus_when_battery_becomes_unavailable(
     hass: HomeAssistant,
     mock_zappi_set_charge_mode: MagicMock,
@@ -536,3 +542,97 @@ async def test_own_fast_command_is_not_an_override(
     assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
     await refresh(hass, zmo=FAST)
     assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+async def test_changing_the_minimum_starts_without_a_poll(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_minimum_charge(hass, "70")
+    assert_not_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+    await hass.services.async_call(
+        NUMBER_DOMAIN,
+        SERVICE_SET_VALUE,
+        {ATTR_ENTITY_ID: NUMBER, "value": 80},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+
+@pytest.mark.parametrize("failing", ["charge_mode", "phase_setting"])
+async def test_failing_start_command_leaves_active_off(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+    failing,
+) -> None:
+    mocks = {
+        "charge_mode": mock_zappi_set_charge_mode,
+        "phase_setting": mock_zappi_set_phase_setting,
+    }
+    mocks[failing].side_effect = TimeoutError("myenergi unreachable")
+    await setup_minimum_charge(hass, "40", switch_on=False)
+
+    with pytest.raises(TimeoutError):
+        await turn_switch(hass, SERVICE_TURN_ON)
+
+    assert hass.states.get(ACTIVE).state == STATE_OFF
+
+
+@pytest.mark.parametrize("mode", [ECO_PLUS, STOPPED])
+async def test_non_fast_mode_after_the_first_poll_is_an_override(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+    mode,
+) -> None:
+    await setup_minimum_charge(hass, "40", zmo=ECO_PLUS)
+    assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
+
+    await refresh(hass, zmo=mode)
+    await refresh(hass, zmo=mode)
+
+    assert_no_further_commands(
+        mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass
+    )
+    await set_battery(hass, "80")
+    assert_no_further_commands(
+        mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass
+    )
+
+
+async def test_late_poll_after_a_battery_change_is_not_an_override(
+    hass: HomeAssistant,
+) -> None:
+    with patch("pymyenergi.connection.Connection.get"):
+        await setup_minimum_charge(hass, "40", zmo=ECO_PLUS)
+        assert hass.states.get(ACTIVE).state == STATE_ON
+
+        await set_battery(hass, "45")
+        await refresh(hass, zmo=ECO_PLUS)
+
+        assert hass.states.get(ACTIVE).state == STATE_ON
+
+
+async def test_stopping_after_completed_is_an_override(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+) -> None:
+    await setup_active(hass)
+    await refresh(hass, zmo=FAST, sta=COMPLETED)
+    assert hass.states.get(ACTIVE).state == STATE_ON
+
+    await refresh(hass, zmo=STOPPED, sta=COMPLETED)
+
+    assert_no_further_commands(
+        mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass
+    )
+    await set_battery(hass, "80")
+    assert_no_further_commands(
+        mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass
+    )

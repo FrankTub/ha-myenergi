@@ -4,9 +4,8 @@ import logging
 
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from pymyenergi import ZAPPI
 
-from .const import CONF_CAR_BATTERY_SENSOR, DOMAIN
+from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -96,14 +95,6 @@ class MyenergiEntity(CoordinatorEntity):
         """Set libbi charge target"""
         await self.device.set_charge_target(chargetarget)
         self.schedule_update_ha_state()
-
-
-def minimum_charge_zappi(coordinator, config_entry):
-    """Return the Zappi the minimum charge level applies to, if any."""
-    if not config_entry.options.get(CONF_CAR_BATTERY_SENSOR):
-        return None
-    zappis = coordinator.client.get_devices_sync(ZAPPI)
-    return zappis[0] if len(zappis) == 1 else None
 
 
 class MinimumChargeEntity(MyenergiEntity):

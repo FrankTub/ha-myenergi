@@ -35,6 +35,9 @@ MIN_CHARGE_LEVEL_MAX = 100
 MIN_CHARGE_LEVEL_STEP = 5
 MIN_CHARGE_LEVEL_DEFAULT = 60
 MIN_CHARGE_KEYS = ("minimum_charge_level", "minimum_charge_active")
+CHARGE_MODE_FAST = "Fast"
+CHARGE_MODE_ECO_PLUS = "Eco+"
+PHASE_SETTING_AUTO = "auto"
 
 # Defaults
 DEFAULT_NAME = DOMAIN
