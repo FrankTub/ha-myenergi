@@ -1,5 +1,7 @@
 """Constants for myenergi."""
 
+from datetime import timedelta
+
 # Base component constants
 NAME = "myenergi"
 DOMAIN = "myenergi"
@@ -34,6 +36,7 @@ MIN_CHARGE_LEVEL_MIN = 20
 MIN_CHARGE_LEVEL_MAX = 100
 MIN_CHARGE_LEVEL_STEP = 5
 MIN_CHARGE_LEVEL_DEFAULT = 60
+MIN_CHARGE_STALE_AFTER = timedelta(minutes=30)
 MIN_CHARGE_KEYS = ("minimum_charge_level", "minimum_charge_active")
 CHARGE_MODE_FAST = "Fast"
 CHARGE_MODE_ECO_PLUS = "Eco+"

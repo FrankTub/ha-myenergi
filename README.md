@@ -147,6 +147,7 @@ Without a battery sensor the three entities below don't exist. Clear the option 
 
 - **Start:** with the switch on, the car connected (any plug status except EV Disconnected) and the battery below the minimum, the integration sets the Zappi to Fast and the phase setting to Automatic. This happens when you plug in, when you turn the switch on, and when the battery drops below the minimum.
 - **Handover:** when the battery reaches the minimum, you turn the switch off, or the battery sensor becomes unavailable, the integration sets the Zappi to Eco+. It leaves the phase setting alone.
+- **Stale battery level:** if the battery level hasn't changed for 30 minutes during the fast charge, the integration assumes the car stopped reporting and sets the Zappi to Eco+. The 30 minutes count from the start of the fast charge or the last change of the level, whichever is later. No new fast charge starts until the level changes or you plug in again; turning the switch off and on doesn't clear this. A restart of Home Assistant forgets the stale level, so after a restart the same level gets another 30 minutes.
 - **Override:** if you or an automation change the charge mode during the fast charge, the integration stops and doesn't start again until the next plug-in. A Zappi status of Completed followed by your automation setting Stopped counts as an override too.
 - **Missing sensor:** if the battery sensor is unavailable or unknown, no fast charge starts.
 
