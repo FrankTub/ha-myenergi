@@ -2,6 +2,7 @@
   "domain": "myenergi",
   "name": "myenergi",
   "codeowners": [
+    "@FrankTub",
     "@cjne",
     "@g6ejd",
     "@AJediIAm"
