@@ -32,6 +32,7 @@ from custom_components.myenergi.const import (
     CHARGE_MODE_FAST,
     CONF_CAR_BATTERY_SENSOR,
     DOMAIN,
+    MIN_CHARGE_STALE_AFTER,
     PHASE_SETTING_AUTO,
 )
 
@@ -232,6 +233,7 @@ async def test_multiple_zappis_get_no_entities_and_a_warning(
 
 
 BATTERY = "sensor.car_battery"
+STALE_AFTER_PLUS_A_MINUTE = MIN_CHARGE_STALE_AFTER + timedelta(minutes=1)
 DISCONNECTED = "A"
 CONNECTED = "B2"
 FAST = 1
@@ -434,6 +436,14 @@ async def setup_active(hass: HomeAssistant, battery="40", zmo=FAST) -> None:
     await refresh(hass, zmo=zmo)
 
 
+async def setup_stale_handover(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    await setup_active(hass)
+    freezer.tick(STALE_AFTER_PLUS_A_MINUTE)
+    await refresh(hass)
+
+
 def assert_handed_over(charge_mode: MagicMock, phase_setting: MagicMock, hass) -> None:
     assert charge_mode.call_args_list[-1].args == (CHARGE_MODE_ECO_PLUS,)
     assert charge_mode.call_count == 2
@@ -495,7 +505,7 @@ async def test_handover_to_eco_plus_when_battery_level_goes_stale(
 ) -> None:
     await setup_active(hass)
 
-    freezer.tick(timedelta(minutes=31))
+    freezer.tick(STALE_AFTER_PLUS_A_MINUTE)
     await refresh(hass)
 
     assert_handed_over(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
@@ -509,9 +519,9 @@ async def test_changing_battery_level_keeps_the_fast_charge_going(
 ) -> None:
     await setup_active(hass)
 
-    freezer.tick(timedelta(minutes=20))
+    freezer.tick(MIN_CHARGE_STALE_AFTER * 2 / 3)
     await set_battery(hass, "45")
-    freezer.tick(timedelta(minutes=20))
+    freezer.tick(MIN_CHARGE_STALE_AFTER * 2 / 3)
     await refresh(hass)
 
     assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
@@ -530,15 +540,9 @@ async def test_stale_time_counts_from_the_start_of_the_fast_charge(
     await refresh(hass)
     assert_started(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
 
-    freezer.tick(timedelta(minutes=31))
+    freezer.tick(STALE_AFTER_PLUS_A_MINUTE)
     await refresh(hass)
     assert_handed_over(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
-
-
-async def setup_stale_handover(hass: HomeAssistant, freezer) -> None:
-    await setup_active(hass)
-    freezer.tick(timedelta(minutes=31))
-    await refresh(hass)
 
 
 async def test_no_restart_on_the_same_stale_battery_reading(
@@ -568,6 +572,21 @@ async def test_restart_after_a_new_battery_reading(
     assert mock_zappi_set_charge_mode.call_args_list[-1].args == (CHARGE_MODE_FAST,)
     assert mock_zappi_set_charge_mode.call_count == 3
     assert hass.states.get(ACTIVE).state == STATE_ON
+
+
+async def test_no_restart_when_the_stale_level_returns_after_unavailable(
+    hass: HomeAssistant,
+    mock_zappi_set_charge_mode: MagicMock,
+    mock_zappi_set_phase_setting: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await setup_stale_handover(hass, freezer)
+
+    await set_battery(hass, STATE_UNAVAILABLE)
+    await set_battery(hass, "40")
+    await refresh(hass, zmo=ECO_PLUS)
+
+    assert_handed_over(mock_zappi_set_charge_mode, mock_zappi_set_phase_setting, hass)
 
 
 async def test_new_plug_in_clears_the_stale_battery_reading(

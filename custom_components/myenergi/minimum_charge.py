@@ -28,7 +28,7 @@ class MinimumChargeController:
         self.active = False
         self.overridden_by_user = False
         self._active_since = None
-        self._stale_reading = None
+        self._stale_level = None
         self._next_poll_may_predate_fast = False
         self._last_plug_status = None
         self._listeners = []
@@ -47,10 +47,12 @@ class MinimumChargeController:
         self.minimum = minimum
         await self.async_evaluate()
 
+    def _battery_state(self):
+        return self.hass.states.get(self.battery_sensor)
+
     def _battery_level(self):
-        state = self.hass.states.get(self.battery_sensor)
         try:
-            level = float(state.state)
+            level = float(self._battery_state().state)
         except (AttributeError, ValueError):
             return None
         return level if math.isfinite(level) else None
@@ -59,18 +61,13 @@ class MinimumChargeController:
         battery = self._battery_level()
         return self.enabled and battery is not None and battery < self.minimum
 
-    def _battery_changed_at(self):
-        state = self.hass.states.get(self.battery_sensor)
-        return state.last_changed if state else None
-
     def _battery_stale(self) -> bool:
-        since = max(self._battery_changed_at(), self._active_since)
+        since = max(self._battery_state().last_changed, self._active_since)
         return dt_util.utcnow() - since > MIN_CHARGE_STALE_AFTER
 
-    def _waiting_for_new_reading(self) -> bool:
+    def _waiting_for_new_level(self) -> bool:
         return (
-            self._stale_reading is not None
-            and self._battery_changed_at() == self._stale_reading
+            self._stale_level is not None and self._battery_level() == self._stale_level
         )
 
     def _set_active(self, active: bool) -> None:
@@ -85,7 +82,7 @@ class MinimumChargeController:
             connected = plug_status != EV_DISCONNECTED
             if self._last_plug_status == EV_DISCONNECTED and connected:
                 self.overridden_by_user = False
-                self._stale_reading = None
+                self._stale_level = None
             self._last_plug_status = plug_status
 
             if self.active:
@@ -94,7 +91,7 @@ class MinimumChargeController:
                 connected
                 and not self.overridden_by_user
                 and self._needs_charge()
-                and not self._waiting_for_new_reading()
+                and not self._waiting_for_new_level()
             ):
                 await self.zappi.set_charge_mode(CHARGE_MODE_FAST)
                 self._next_poll_may_predate_fast = True
@@ -116,7 +113,7 @@ class MinimumChargeController:
         if not self._needs_charge():
             await self._hand_over()
         elif self._battery_stale():
-            self._stale_reading = self._battery_changed_at()
+            self._stale_level = self._battery_level()
             await self._hand_over()
 
     async def _hand_over(self) -> None:
