@@ -6,7 +6,7 @@ from datetime import timedelta
 NAME = "myenergi"
 DOMAIN = "myenergi"
 DOMAIN_DATA = f"{DOMAIN}_data"
-VERSION = "0.2.1-fork.2"
+VERSION = "0.2.1-fork.3"
 
 ATTRIBUTION = "Data provided by myenergi"
 ISSUE_URL = "https://github.com/FrankTub/ha-myenergi/issues"
